@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  postgres:
+    build: ../postgres
+    container_name: postgres-compose
+    environment:
+      POSTGRES_DB: tareadb
+      POSTGRES_USER: tareauser
+      POSTGRES_PASSWORD: tareapass
+    networks:
+      - redtarea
+    volumes:
+      - vol-pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tareauser -d tareadb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  nginx:
+    build: ../nginx
+    container_name: nginx-compose
+    ports:
+      - "8080:80"
+    networks:
+      - redtarea
+    volumes:
+      - vol-nginxhtml:/usr/share/nginx/html
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  redtarea:
+    external: true
+
+volumes:
+  vol-pgdata:
+    external: true
+  vol-nginxhtml:
+    external: true
